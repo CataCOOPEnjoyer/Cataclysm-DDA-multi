@@ -373,6 +373,9 @@ void handle_key_blocking_activity( int timeout )
             // MP-locked host: let the host send chat while waiting for the client
             // (the key was otherwise swallowed here before reaching handle_action).
             cata_mp::mp_open_chat();
+        } else if( action == "coop_peace_toggle" ) {
+            // Same for the peace/combat toggle: usable while locked.
+            cata_mp::mp_peace_toggle();
         } else if( action != "HELP_KEYBINDINGS" ) {
             refresh = false;
         }
@@ -912,6 +915,9 @@ bool game::do_turn()
             std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
         }
     }
+    // MP peace mode: a client holding a banked window of AP must not pour it
+    // into an activity in one go (that would craft/read 50 turns instantly).
+    cata_mp::mp_peace_clamp_local_activity( u );
     while( u.get_moves() > 0 && u.activity ) {
         u.activity.do_turn( u );
     }
@@ -1087,6 +1093,7 @@ bool game::do_turn()
                 const activity_id iter_pre_act = u.activity ? u.activity.id()
                                                  : activity_id::NULL_ID();
                 cata_mp::mp_client_note_input_loop_activity_start();
+                cata_mp::mp_peace_clamp_local_activity( u );
                 while( u.get_moves() > 0 && u.activity ) {
                     u.activity.do_turn( u );
                 }

@@ -1380,6 +1380,20 @@ void mp_relay_shout( int vol, bool order );
 // to the partner and echoes it locally; shown above the info panel + message log.
 void mp_open_chat();
 
+// MP peace mode ("мирний режим"): shared host-authoritative toggle.  Off =
+// strict per-turn lockstep (combat).  On = each player may act up to a window
+// of action points ahead of / behind the other without waiting.  See
+// MP_PEACE_WINDOW_AP in mp_gamestate.cpp.
+bool mp_peace_mode();
+// Host: peace mode and the client is ahead of the shared clock -> an idle host
+// should let its turn pass (TIMEOUT auto-pause) so world time keeps up.
+bool mp_peace_host_should_autowait();
+// ACTION_COOP_PEACE_TOGGLE: flip the shared mode (either player, zero AP).
+void mp_peace_toggle();
+// Client: while in an activity, clamp a banked peace-mode budget to one turn
+// so the activity can't consume many turns at once.  No-op on the host/SP.
+void mp_peace_clamp_local_activity( Character &u );
+
 // MP: copy the host's join address to the clipboard (ACTION_COPY_JOIN_ADDRESS).
 // Streaming-privacy companion to the hide-IP option prompted at host-arm time —
 // the address is never drawn on screen when hide-IP is on; this is how the host

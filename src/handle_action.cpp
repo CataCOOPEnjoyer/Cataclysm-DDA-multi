@@ -514,6 +514,13 @@ input_context game::get_player_input( std::string &action )
                   cata_mp::partner_in_interactive_activity() ) ) {
                 break;
             }
+            // MP peace mode: the client is ahead of the shared clock and the
+            // host is idle here -> return TIMEOUT so the host auto-pauses one
+            // turn and world time catches up with the client.
+            if( cata_mp::is_hosting() && action == "TIMEOUT" &&
+                cata_mp::mp_peace_host_should_autowait() ) {
+                break;
+            }
         } while( handle_mouseview( ctxt, action ) && uquit != QUIT_WATCH
                  && ( action != "TIMEOUT" || !current_turn.has_timeout_elapsed() ) );
         ctxt.reset_timeout();
@@ -537,6 +544,10 @@ input_context game::get_player_input( std::string &action )
                     // Same host escape as the animation-loop branch above.
                     if( cata_mp::is_host_waiting_for_client() &&
                         cata_mp::client_acted_this_turn() ) {
+                        break;
+                    }
+                    // Same peace-mode catch-up as the animation-loop branch.
+                    if( cata_mp::mp_peace_host_should_autowait() ) {
                         break;
                     }
                 }
@@ -2464,6 +2475,9 @@ static const std::set<action_id> host_ui_actions = {
     // Co-op chat: zero-AP, opens a popup and sends a message, never
     // mutates world state — safe to use while waiting for the client.
     ACTION_COOP_CHAT,
+    // Peace/combat mode toggle: zero-AP and the whole point is being able to
+    // flip it (e.g. to combat when enemies appear) at any moment.
+    ACTION_COOP_PEACE_TOGGLE,
     // Debug menu: a developer/tester tool, deliberately reachable even while
     // locked. It CAN mutate shared state out of lockstep (same hazard as
     // ACTION_CONSTRUCT), but unlike construction it's not a normal-play action
@@ -3848,6 +3862,10 @@ bool game::do_regular_action( action_id &act, avatar &player_character,
 
         case ACTION_COOP_CHAT:
             cata_mp::mp_open_chat();
+            break;
+
+        case ACTION_COOP_PEACE_TOGGLE:
+            cata_mp::mp_peace_toggle();
             break;
 
         case ACTION_COPY_JOIN_ADDRESS:
